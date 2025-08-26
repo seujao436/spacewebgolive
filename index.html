@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dev em desenvolvimento</title>
+    <style>
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            user-select: none;
+        }
+
+        .ascii-container {
+            text-align: center;
+            line-height: 1.1;
+            font-size: 6px;
+            perspective: 1000px;
+            position: absolute;
+            transition: transform 0.1s ease;
+            cursor: pointer;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            user-select: none;
+        }
+
+        .ascii-container:hover {
+            transform: translate(-50%, -50%) scale(1.05);
+        }
+
+        .ascii-container.moving {
+            transform: none;
+        }
+
+        .sphere {
+            transform-origin: center;
+            transition: all 0.1s ease;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.3));
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .sphere:hover {
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 20px rgba(255,255,255,0.6));
+        }
+
+        .site-title {
+            position: fixed;
+            top: 20px;
+            right: 30px;
+            background: rgba(0,0,0,0.9);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 16px;
+            border: 2px solid #333;
+            user-select: none;
+            color: #fff;
+            text-shadow: 0 0 10px #00f, 0 0 20px #00f;
+            animation: glow-title 3s ease-in-out infinite alternate;
+            font-weight: bold;
+        }
+
+        .status-indicator {
+            position: fixed;
+            top: 70px;
+            right: 30px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            border: 1px solid #333;
+            user-select: none;
+        }
+
+        .click-counter {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            padding: 20px 40px;
+            border-radius: 15px;
+            border: 2px solid #333;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            user-select: none;
+        }
+
+        .counter-label {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .counter-number {
+            color: #0ff;
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #0ff;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        .status-active {
+            color: #0f0;
+            text-shadow: 0 0 5px #0f0;
+        }
+
+        .status-inactive {
+            color: #f80;
+            text-shadow: 0 0 5px #f80;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            animation: float-particle linear infinite;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            user-select: none;
+        }
+
+        .control-item {
+            margin: 5px 0;
+        }
+
+        .control-label {
+            color: #88f;
+            margin-right: 10px;
+        }
+
+        .control-value {
+            color: #ff8;
+        }
+
+        .breathing {
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.02); }
+        }
+
+        @keyframes glow {
+            from { 
+                text-shadow: 0 0 10px #0ff; 
+                color: #0ff;
+            }
+            to { 
+                text-shadow: 0 0 20px #0ff, 0 0 30px #0ff; 
+                color: #fff;
+            }
+        }
+
+        @keyframes glow-title {
+            from { 
+                text-shadow: 0 0 10px #00f, 0 0 20px #00f;
+                border-color: #333;
+            }
+            to { 
+                text-shadow: 0 0 20px #00f, 0 0 30px #00f, 0 0 40px #00f;
+                border-color: #00f;
+            }
+        }
+
+        @keyframes float-particle {
+            to { 
+                transform: translateY(-100vh) rotate(360deg); 
+                opacity: 0;
+            }
+        }
+
+        * {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+    
+    <div class="site-title">
+        dev em desenvolvimento
+    </div>
+
+    <div class="status-indicator">
+        <span id="statusText" class="status-inactive">● PARADA</span>
+    </div>
+    
+    <div class="ascii-container breathing" id="asciiContainer" onclick="handleSphereClick(event)">
+        <pre class="sphere" id="asciiSphere"></pre>
+    </div>
+
+    <div class="click-counter">
+        <div class="counter-label">CLIQUES</div>
+        <div class="counter-number" id="clickCount">0</div>
+    </div>
+
+    <div class="controls">
+        <div class="control-item">
+            <span class="control-label">Rotação X:</span>
+            <span class="control-value" id="rotX">0.0</span>
+        </div>
+        <div class="control-item">
+            <span class="control-label">Rotação Y:</span>
+            <span class="control-value" id="rotY">0.0</span>
+        </div>
+        <div class="control-item">
+            <span class="control-label">Mouse:</span>
+            <span class="control-value" id="mouseControl">ATIVO</span>
+        </div>
+    </div>
+
+    <script>
+        // Parâmetros da esfera 3D avançada
+        const SPHERE_RADIUS = 15;
+        const SPHERE_DETAIL = 20;
+        
+        // Estados de textura da esfera
+        const textures = ['░', '▒', '▓', '█', '●', '■', '◆', '◈'];
+        
+        // Variáveis de movimento
+        let posX = window.innerWidth / 2;
+        let posY = window.innerHeight / 2;
+        let velX = 0;
+        let velY = 0;
+        let isMoving = false;
+        let clickCounter = 0;
+        
+        // Ângulos de rotação 3D avançados
+        let angleX = 0;
+        let angleY = 0;
+        let angleZ = 0;
+        
+        // Iluminação dinâmica
+        let lightX = 1;
+        let lightY = 1;
+        let lightZ = 1;
+        
+        // Função avançada para gerar a esfera 3D ASCII
+        function generateSphere() {
+            const lines = [];
+            const centerX = SPHERE_RADIUS * 2;
+            const centerY = SPHERE_RADIUS;
+            
+            // Criar matriz para armazenar os caracteres
+            const grid = [];
+            for (let y = 0; y < SPHERE_RADIUS * 2 + 1; y++) {
+                grid[y] = [];
+                for (let x = 0; x < SPHERE_RADIUS * 4 + 1; x++) {
+                    grid[y][x] = ' ';
+                }
+            }
+            
+            // Gerar pontos da esfera com iluminação avançada
+            for (let i = 0; i < SPHERE_DETAIL; i++) {
+                const phi = (i / SPHERE_DETAIL) * Math.PI;
+                for (let j = 0; j < SPHERE_DETAIL * 2; j++) {
+                    const theta = (j / (SPHERE_DETAIL * 2)) * Math.PI * 2;
+                    
+                    // Coordenadas 3D da esfera
+                    let x = SPHERE_RADIUS * Math.sin(phi) * Math.cos(theta);
+                    let y = SPHERE_RADIUS * Math.sin(phi) * Math.sin(theta);
+                    let z = SPHERE_RADIUS * Math.cos(phi);
+                    
+                    // Aplicar rotação 3D avançada baseada no mouse
+                    const cosX = Math.cos(angleX);
+                    const sinX = Math.sin(angleX);
+                    const cosY = Math.cos(angleY);
+                    const sinY = Math.sin(angleY);
+                    const cosZ = Math.cos(angleZ);
+                    const sinZ = Math.sin(angleZ);
+                    
+                    // Rotação X
+                    let newY = y * cosX - z * sinX;
+                    let newZ = y * sinX + z * cosX;
+                    y = newY;
+                    z = newZ;
+                    
+                    // Rotação Y
+                    let newX = x * cosY + z * sinY;
+                    newZ = -x * sinY + z * cosY;
+                    x = newX;
+                    z = newZ;
+                    
+                    // Rotação Z
+                    newX = x * cosZ - y * sinZ;
+                    newY = x * sinZ + y * cosZ;
+                    x = newX;
+                    y = newY;
+                    
+                    // Projeção 3D para 2D com perspectiva
+                    const scale = 200 / (200 + z);
+                    const screenX = Math.floor(centerX + x * scale);
+                    const screenY = Math.floor(centerY + y * scale);
+                    
+                    // Calcular iluminação (sombreamento de Phong avançado)
+                    const normalX = x / SPHERE_RADIUS;
+                    const normalY = y / SPHERE_RADIUS;
+                    const normalZ = z / SPHERE_RADIUS;
+                    
+                    const dotProduct = normalX * lightX + normalY * lightY + normalZ * lightZ;
+                    const intensity = Math.max(0, Math.min(1, dotProduct));
+                    
+                    // Selecionar caractere baseado na intensidade
+                    const charIndex = Math.floor(intensity * (textures.length - 1));
+                    const char = textures[charIndex];
+                    
+                    // Desenhar apenas se estiver dentro dos limites
+                    if (screenY >= 0 && screenY < grid.length && 
+                        screenX >= 0 && screenX < grid[screenY].length) {
+                        grid[screenY][screenX] = char;
+                    }
+                }
+            }
+            
+            // Converter matriz para string
+            for (let y = 0; y < grid.length; y++) {
+                lines.push(grid[y].join(''));
+            }
+            
+            return lines.join('\n');
+        }
+
+        // Atualizar a esfera com iluminação dinâmica
+        function updateSphere() {
+            const sphereElement = document.getElementById('asciiSphere');
+            sphereElement.textContent = generateSphere();
+            
+            // Atualizar posição da luz (movimento suave)
+            lightX = Math.sin(Date.now() * 0.001) * 0.7;
+            lightY = Math.cos(Date.now() * 0.0015) * 0.7;
+            lightZ = Math.sin(Date.now() * 0.002) * 0.7;
+            
+            // Atualizar display de controles
+            document.getElementById('rotX').textContent = angleX.toFixed(2);
+            document.getElementById('rotY').textContent = angleY.toFixed(2);
+        }
+
+        // Movimento da esfera
+        function moveSphere() {
+            if (!isMoving) return;
+            
+            const container = document.getElementById('asciiContainer');
+            const sphereWidth = container.offsetWidth;
+            const sphereHeight = container.offsetHeight;
+            
+            const maxX = window.innerWidth - sphereWidth;
+            const maxY = window.innerHeight - sphereHeight;
+            
+            posX += velX;
+            posY += velY;
+            
+            // Colisão com bordas
+            if (posX <= 0 || posX >= maxX) {
+                velX = -velX;
+                createImpactEffect();
+            }
+            
+            if (posY <= 0 || posY >= maxY) {
+                velY = -velY;
+                createImpactEffect();
+            }
+            
+            container.style.left = posX + 'px';
+            container.style.top = posY + 'px';
+        }
+
+        // Efeito visual de impacto avançado
+        function createImpactEffect() {
+            const container = document.getElementById('asciiContainer');
+            container.style.filter = 'hue-rotate(180deg) brightness(1.5) saturate(2)';
+            
+            // Acelerar rotação no impacto
+            let speed = 0.3;
+            const interval = setInterval(() => {
+                angleX += speed;
+                angleY += speed * 0.7;
+                speed *= 0.9;
+                if (speed < 0.01) {
+                    clearInterval(interval);
+                }
+            }, 30);
+            
+            setTimeout(() => {
+                container.style.filter = '';
+            }, 400);
+        }
+
+        // Manipular clique na esfera (direcionado)
+        function handleSphereClick(event) {
+            clickCounter++;
+            document.getElementById('clickCount').textContent = clickCounter;
+            
+            // Calcular direção baseada no clique
+            const container = document.getElementById('asciiContainer');
+            const rect = container.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            const clickX = event.clientX;
+            const clickY = event.clientY;
+            
+            // Calcular vetor direção
+            const deltaX = clickX - centerX;
+            const deltaY = clickY - centerY;
+            
+            // Normalizar e aplicar velocidade
+            const magnitude = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            const speed = 5;
+            
+            let newVelX, newVelY;
+            
+            if (magnitude > 0) {
+                newVelX = (deltaX / magnitude) * speed;
+                newVelY = (deltaY / magnitude) * speed;
+            } else {
+                const angle = Math.random() * Math.PI * 2;
+                newVelX = Math.cos(angle) * speed;
+                newVelY = Math.sin(angle) * speed;
+            }
+            
+            if (!isMoving) {
+                startMovement(newVelX, newVelY);
+            } else {
+                velX = newVelX;
+                velY = newVelY;
+                
+                // Efeito visual de mudança de direção
+                container.style.transform = 'scale(1.2) rotate(15deg)';
+                setTimeout(() => {
+                    container.style.transform = '';
+                }, 300);
+            }
+        }
+
+        // Iniciar movimento
+        function startMovement(newVelX, newVelY) {
+            isMoving = true;
+            velX = newVelX || (Math.random() - 0.5) * 8;
+            velY = newVelY || (Math.random() - 0.5) * 8;
+            
+            const container = document.getElementById('asciiContainer');
+            container.classList.add('moving');
+            container.classList.remove('breathing');
+            container.style.position = 'absolute';
+            
+            const rect = container.getBoundingClientRect();
+            posX = rect.left;
+            posY = rect.top;
+            
+            container.style.left = posX + 'px';
+            container.style.top = posY + 'px';
+            
+            const statusText = document.getElementById('statusText');
+            statusText.textContent = '● EM MOVIMENTO';
+            statusText.className = 'status-active';
+        }
+
+        // Sistema de partículas avançado
+        function createAdvancedParticles() {
+            const particleContainer = document.getElementById('particles');
+            const particleChars = ['✦', '✧', '✩', '✪', '✫', '✬', '✭', '✮', '✯', '◇', '◆', '◈', '·', '°', '∘', '•'];
+            
+            for (let i = 0; i < 60; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.textContent = particleChars[Math.floor(Math.random() * particleChars.length)];
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDuration = (Math.random() * 15 + 8) + 's';
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                particle.style.color = `hsl(${Math.random() * 360}, 70%, 60%)`;
+                particle.style.fontSize = (Math.random() * 12 + 6) + 'px';
+                particle.style.opacity = Math.random() * 0.6 + 0.2;
+                particleContainer.appendChild(particle);
+            }
+        }
+
+        // Adicionar partículas continuamente
+        function maintainParticles() {
+            const particleContainer = document.getElementById('particles');
+            if (particleContainer.children.length < 80) {
+                const particleChars = ['✦', '✧', '✩', '✪', '✫', '◇', '◆', '◈'];
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.textContent = particleChars[Math.floor(Math.random() * particleChars.length)];
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDuration = (Math.random() * 8 + 4) + 's';
+                particle.style.color = `hsl(${Math.random() * 360}, 100%, 70%)`;
+                particle.style.fontSize = (Math.random() * 10 + 6) + 'px';
+                particle.style.opacity = Math.random() * 0.6 + 0.2;
+                particleContainer.appendChild(particle);
+                
+                setTimeout(() => {
+                    if (particle.parentNode) {
+                        particle.parentNode.removeChild(particle);
+                    }
+                }, 12000);
+            }
+        }
+
+        // Efeito de mudança de cor avançado
+        function updateAdvancedColors() {
+            const sphere = document.getElementById('asciiSphere');
+            const hue = (Date.now() / 40) % 360;
+            const saturation = 50 + Math.sin(Date.now() * 0.002) * 30;
+            const lightness = 50 + Math.cos(Date.now() * 0.003) * 20;
+            sphere.style.filter = `hue-rotate(${hue}deg) drop-shadow(0 0 15px hsl(${hue}, ${saturation}%, ${lightness}%)) saturate(1.2)`;
+        }
+
+        // Interação avançada com o mouse para rotação da esfera
+        document.addEventListener('mousemove', (e) => {
+            const rect = document.getElementById('asciiContainer').getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            // Calcular a posição relativa do mouse em relação ao centro da esfera
+            const deltaX = (e.clientX - centerX) / window.innerWidth;
+            const deltaY = (e.clientY - centerY) / window.innerHeight;
+            
+            // Atualizar ângulos de rotação com suavização avançada
+            angleY = deltaX * 4; // Rotação Y baseada na posição X do mouse
+            angleX = -deltaY * 4; // Rotação X baseada na posição Y do mouse
+            angleZ = Math.sin(Date.now() * 0.001) * 0.2; // Rotação Z automática sutil
+        });
+
+        // Controles por teclado avançados
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowUp':
+                    angleX += 0.3;
+                    break;
+                case 'ArrowDown':
+                    angleX -= 0.3;
+                    break;
+                case 'ArrowLeft':
+                    angleY -= 0.3;
+                    break;
+                case 'ArrowRight':
+                    angleY += 0.3;
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    angleX = 0;
+                    angleY = 0;
+                    angleZ = 0;
+                    break;
+                case 'r':
+                    angleX = Math.random() * Math.PI * 2;
+                    angleY = Math.random() * Math.PI * 2;
+                    angleZ = Math.random() * Math.PI * 2;
+                    break;
+            }
+        });
+
+        // Inicialização do sistema avançado
+        createAdvancedParticles();
+        setInterval(updateSphere, 40); // 25 FPS para performance otimizada
+        setInterval(moveSphere, 16); // ~60 FPS para movimento suave
+        setInterval(updateAdvancedColors, 60);
+        setInterval(maintainParticles, 400);
+
+        // Impedir menu de contexto
+        document.addEventListener('contextmenu', e => e.preventDefault());
+
+        console.log('🌀 dev em desenvolvimento - Esfera ASCII 3D Avançada carregada!');
+        console.log('🎮 Controles: Mouse para rotação, Setas para rotação manual, Espaço para reset, R para rotação aleatória');
+    </script>
+</body>
+</html>
